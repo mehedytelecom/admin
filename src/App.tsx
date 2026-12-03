@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Plus, 
   Package, 
@@ -98,7 +99,8 @@ const Modal = ({
   title, 
   children,
   maxWidthClass = "max-w-2xl",
-  headerRight
+  headerRight,
+  rootClassName = ""
 }: { 
   isOpen: boolean; 
   onClose: () => void; 
@@ -106,17 +108,18 @@ const Modal = ({
   children: React.ReactNode;
   maxWidthClass?: string;
   headerRight?: React.ReactNode;
+  rootClassName?: string;
 }) => (
   <AnimatePresence>
     {isOpen && (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-sm">
+      <div className={`fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-sm ${rootClassName}`}>
         <motion.div 
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className={`bg-white dark:bg-gray-900 border border-transparent dark:border-gray-800 rounded-2xl shadow-2xl w-full ${maxWidthClass} max-h-[92vh] overflow-hidden flex flex-col transition-colors`}
+          className={`app-modal-card bg-white dark:bg-gray-900 border border-transparent dark:border-gray-800 rounded-2xl shadow-2xl w-full ${maxWidthClass} max-h-[92vh] overflow-hidden flex flex-col transition-colors`}
         >
-          <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-100 dark:border-gray-800">
+          <div className="app-modal-header no-print flex items-center justify-between p-4 sm:p-6 border-b border-gray-100 dark:border-gray-800">
             <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">{title}</h2>
             <div className="flex items-center gap-2">
               {headerRight}
@@ -125,7 +128,7 @@ const Modal = ({
               </button>
             </div>
           </div>
-          <div className="p-4 sm:p-6 overflow-y-auto flex-1 text-gray-800 dark:text-gray-200">
+          <div className="app-modal-body p-4 sm:p-6 overflow-y-auto flex-1 text-gray-800 dark:text-gray-200">
             {children}
           </div>
         </motion.div>
@@ -2199,11 +2202,12 @@ export default function App() {
       const html2pdfModule = await import('html2pdf.js');
       const html2pdf = (html2pdfModule.default || html2pdfModule) as any;
       const opt = {
-        margin: [6, 6, 6, 6],
+        margin: [0, 0, 0, 0],
         filename: `Sales_Report_${reportStartDate}_to_${reportEndDate}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, logging: false },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'] }
       };
       await html2pdf().set(opt).from(element).save();
     } catch (err) {
@@ -5313,16 +5317,26 @@ export default function App() {
         onClose={() => setIsMonthlyReportOpen(false)} 
         title="Monthly Sales & Profit Sheet"
         maxWidthClass="max-w-6xl"
+        rootClassName="monthly-report-modal-root"
         headerRight={
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleExportMonthlyCSV}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-lg border border-emerald-200 transition-colors shadow-xs"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-lg border border-emerald-200 transition-colors shadow-xs cursor-pointer"
               title="Download Excel / CSV File"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Export Excel/CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition-colors shadow-xs cursor-pointer"
+              title="Direct A4 Print"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Print</span>
             </button>
             <button
               type="button"
@@ -5336,70 +5350,118 @@ export default function App() {
           </div>
         }
       >
-        <style>{`
-          @media print {
+        {/* Only apply direct Monthly Sheet print rules when Print Preview modal is NOT open */}
+        {!isPrintPreviewOpen && (
+          <style>{`
             @page {
               size: A4 portrait;
-              margin: 8mm 6mm;
+              margin: 0.45in;
             }
-            html, body {
-              background: #ffffff !important;
-              color: #000000 !important;
-              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
-              margin: 0 !important;
-              padding: 0 !important;
+            @media print {
+              * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+                box-sizing: border-box !important;
+              }
+              html, body {
+                background: #ffffff !important;
+                color: #111827 !important;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+              }
+              #root,
+              #root > div {
+                display: block !important;
+                min-height: 0 !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                overflow: visible !important;
+              }
+              #root > div > *:not(.monthly-report-modal-root) {
+                display: none !important;
+              }
+              .monthly-report-modal-root,
+              .monthly-report-modal-root .app-modal-card,
+              .monthly-report-modal-root .app-modal-body {
+                position: static !important;
+                inset: auto !important;
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+                transform: none !important;
+                backdrop-filter: none !important;
+              }
+              .no-print {
+                display: none !important;
+              }
+              #printable-monthly-sheet {
+                position: static !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                display: block !important;
+                background: #ffffff !important;
+                color: #111827 !important;
+                box-shadow: none !important;
+                border: none !important;
+                overflow: visible !important;
+              }
+              #printable-monthly-sheet .monthly-table-scroll {
+                overflow: visible !important;
+              }
+              .excel-print-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                table-layout: fixed !important;
+                font-size: 8.5pt !important;
+                border: 1.5px solid #1e293b !important;
+              }
+              .excel-print-table thead {
+                display: table-header-group !important;
+              }
+              .excel-print-table tfoot {
+                display: table-row-group !important;
+              }
+              .excel-print-table tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+              }
+              .excel-print-table th, .excel-print-table td {
+                border: 1px solid #334155 !important;
+                padding: 4px 5px !important;
+                color: #111827 !important;
+                word-break: break-word !important;
+                overflow-wrap: break-word !important;
+              }
+              .excel-print-table th {
+                background-color: #f1f5f9 !important;
+                font-weight: 700 !important;
+              }
+              .excel-print-total {
+                background-color: #e2e8f0 !important;
+                font-weight: 800 !important;
+              }
             }
-            body * {
-              visibility: hidden !important;
-            }
-            #printable-a4-sheet, #printable-a4-sheet *,
-            #printable-monthly-sheet, #printable-monthly-sheet * {
-              visibility: visible !important;
-            }
-            #printable-a4-sheet,
-            #printable-monthly-sheet {
-              position: absolute !important;
-              left: 0 !important;
-              top: 0 !important;
-              width: 100% !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              display: block !important;
-              background: #ffffff !important;
-              box-shadow: none !important;
-              border: none !important;
-            }
-            .no-print {
-              display: none !important;
-            }
-            .excel-print-table {
-              width: 100% !important;
-              border-collapse: collapse !important;
-              font-size: 8.5pt !important;
-              border: 1.5px solid #000000 !important;
-            }
-            .excel-print-table th, .excel-print-table td {
-              border: 1px solid #333333 !important;
-              padding: 3px 5px !important;
-              color: #000000 !important;
-            }
-            .excel-print-table th {
-              background-color: #f1f5f9 !important;
-              font-weight: 700 !important;
-              -webkit-print-color-adjust: exact;
-              print-color-adjust: exact;
-            }
-            .excel-print-table tr {
-              page-break-inside: avoid !important;
-            }
-            .excel-print-total {
-              background-color: #e2e8f0 !important;
-              font-weight: 800 !important;
-              -webkit-print-color-adjust: exact;
-              print-color-adjust: exact;
-            }
-          }
-        `}</style>
+          `}</style>
+        )}
 
         <div className="space-y-4">
           {/* Top Controls: Date Filter & Quick Presets */}
@@ -5512,16 +5574,16 @@ export default function App() {
           </div>
 
           {/* Printable Excel-Style Sheet Container */}
-          <div id="printable-monthly-sheet" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs">
+          <div id="printable-monthly-sheet" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs text-gray-900" style={{ backgroundColor: '#ffffff', color: '#111827' }}>
             {/* Sheet Header (Visible in print and screen) */}
-            <div className="p-4 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/50">
+            <div className="p-4 border-b border-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50">
               <div>
                 <h1 className="text-lg font-black text-gray-900 tracking-tight flex items-center gap-2">
                   <span>MEHEDY TELECOM</span>
                   <span className="text-xs font-semibold px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full">Sales & Profit Sheet</span>
                 </h1>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Report Period: <span className="font-semibold text-gray-700">{reportStartDate}</span> to <span className="font-semibold text-gray-700">{reportEndDate}</span> | Total Records: <span className="font-semibold text-gray-700">{monthlyReportStats.totalSales}</span>
+                <p className="text-xs text-gray-600 mt-0.5">
+                  Report Period: <span className="font-semibold text-gray-900">{reportStartDate}</span> to <span className="font-semibold text-gray-900">{reportEndDate}</span> | Total Records: <span className="font-semibold text-gray-900">{monthlyReportStats.totalSales}</span>
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -5534,30 +5596,39 @@ export default function App() {
                   <Eye className="w-3.5 h-3.5" />
                   <span>Print & PDF Preview</span>
                 </button>
-                <div className="text-left sm:text-right text-[11px] text-gray-400">
+                <div className="text-left sm:text-right text-[11px] text-gray-500">
                   Printed: {format(new Date(), 'dd/MM/yyyy hh:mm a')}
                 </div>
               </div>
             </div>
 
             {/* Excel Sheet Table */}
-            <div className="overflow-x-auto">
+            <div className="monthly-table-scroll overflow-x-auto">
               <table className="excel-print-table w-full text-left text-xs border-collapse">
+                <colgroup>
+                  <col style={{ width: '5%' }} />
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '27%' }} />
+                  <col style={{ width: '20%' }} />
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '12%' }} />
+                </colgroup>
                 <thead>
-                  <tr className="bg-slate-100 text-gray-800 font-bold uppercase tracking-wider border-b border-gray-300">
-                    <th className="py-2.5 px-2 border border-gray-300 text-center w-10">#</th>
-                    <th className="py-2.5 px-3 border border-gray-300 w-24">Date</th>
-                    <th className="py-2.5 px-3 border border-gray-300">Model</th>
-                    <th className="py-2.5 px-3 border border-gray-300 w-36 sm:w-44">Customer Mobile</th>
-                    <th className="py-2.5 px-3 border border-gray-300 text-right w-28">Retail Price</th>
-                    <th className="py-2.5 px-3 border border-gray-300 text-right w-28">MRP</th>
-                    <th className="py-2.5 px-3 border border-gray-300 text-right w-28">Profit</th>
+                  <tr className="bg-slate-100 text-gray-900 font-bold uppercase tracking-wider border-b border-gray-400">
+                    <th className="py-2.5 px-2 border border-gray-300 text-center">#</th>
+                    <th className="py-2.5 px-2.5 border border-gray-300">Date</th>
+                    <th className="py-2.5 px-2.5 border border-gray-300">Model</th>
+                    <th className="py-2.5 px-2.5 border border-gray-300">Customer Mobile</th>
+                    <th className="py-2.5 px-2.5 border border-gray-300 text-right">Retail Price</th>
+                    <th className="py-2.5 px-2.5 border border-gray-300 text-right">MRP</th>
+                    <th className="py-2.5 px-2.5 border border-gray-300 text-right">Profit</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 font-sans">
                   {monthlyReportStats.rows.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-gray-400 font-medium border border-gray-300">
+                      <td colSpan={7} className="py-8 text-center text-gray-500 font-medium border border-gray-300">
                         No sales records found for the selected date range ({reportStartDate} to {reportEndDate}).
                       </td>
                     </tr>
@@ -5566,31 +5637,32 @@ export default function App() {
                       <tr 
                         key={row.id} 
                         className={`hover:bg-blue-50/40 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}`}
+                        style={{ backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}
                       >
-                        <td className="py-2 px-2 border border-gray-300 text-center text-gray-500 font-mono text-[11px]">
+                        <td className="py-2 px-2 border border-gray-300 text-center text-gray-600 font-mono text-[11px]">
                           {row.sl}
                         </td>
-                        <td className="py-2 px-3 border border-gray-300 font-medium text-gray-700 whitespace-nowrap text-[11.5px]">
+                        <td className="py-2 px-2.5 border border-gray-300 font-medium text-gray-800 whitespace-nowrap text-[11px]">
                           {row.saleDate}
                         </td>
-                        <td className="py-2 px-3 border border-gray-300 font-semibold text-gray-900 text-[11.5px]">
+                        <td className="py-2 px-2.5 border border-gray-300 font-semibold text-gray-900 text-[11px]">
                           {row.model}
                         </td>
-                        <td className="py-2 px-3 border border-gray-300 text-gray-800 text-[11.5px]">
-                          <span className="font-mono font-medium">{row.customerMobile}</span>
+                        <td className="py-2 px-2.5 border border-gray-300 text-gray-800 text-[11px]">
+                          <span className="font-mono font-medium block">{row.customerMobile}</span>
                           {row.customerName && (
-                            <span className="block text-[10px] text-gray-400 truncate max-w-[130px]">
+                            <span className="block text-[10px] text-gray-500 truncate">
                               {row.customerName}
                             </span>
                           )}
                         </td>
-                        <td className="py-2 px-3 border border-gray-300 text-right font-medium text-gray-800 tabular-nums text-[11.5px]">
+                        <td className="py-2 px-2.5 border border-gray-300 text-right font-medium text-gray-800 tabular-nums whitespace-nowrap text-[11px]">
                           ৳{row.retailPrice.toLocaleString()}
                         </td>
-                        <td className="py-2 px-3 border border-gray-300 text-right font-bold text-gray-900 tabular-nums text-[11.5px]">
+                        <td className="py-2 px-2.5 border border-gray-300 text-right font-bold text-gray-900 tabular-nums whitespace-nowrap text-[11px]">
                           ৳{row.mrp.toLocaleString()}
                         </td>
-                        <td className="py-2 px-3 border border-gray-300 text-right font-bold text-emerald-700 tabular-nums text-[11.5px]">
+                        <td className="py-2 px-2.5 border border-gray-300 text-right font-bold text-emerald-700 tabular-nums whitespace-nowrap text-[11px]">
                           +৳{row.profit.toLocaleString()}
                         </td>
                       </tr>
@@ -5598,17 +5670,17 @@ export default function App() {
                   )}
                 </tbody>
                 <tfoot>
-                  <tr className="excel-print-total bg-slate-200/90 text-gray-900 font-black border-t-2 border-b-2 border-gray-400 text-xs">
+                  <tr className="excel-print-total bg-slate-200 text-gray-900 font-black border-t-2 border-b-2 border-gray-500 text-xs">
                     <td colSpan={4} className="py-2.5 px-3 border border-gray-300 text-left uppercase tracking-wider">
                       TOTAL / সর্বমোট ({monthlyReportStats.totalSales} Pcs)
                     </td>
-                    <td className="py-2.5 px-3 border border-gray-300 text-right tabular-nums text-[12px]">
+                    <td className="py-2.5 px-2.5 border border-gray-300 text-right tabular-nums whitespace-nowrap text-[11.5px]">
                       ৳{monthlyReportStats.totalRetailPrice.toLocaleString()}
                     </td>
-                    <td className="py-2.5 px-3 border border-gray-300 text-right tabular-nums text-[12px] text-blue-900">
+                    <td className="py-2.5 px-2.5 border border-gray-300 text-right tabular-nums whitespace-nowrap text-[11.5px] text-blue-900">
                       ৳{monthlyReportStats.totalMrp.toLocaleString()}
                     </td>
-                    <td className="py-2.5 px-3 border border-gray-300 text-right tabular-nums text-[12px] text-emerald-800">
+                    <td className="py-2.5 px-2.5 border border-gray-300 text-right tabular-nums whitespace-nowrap text-[11.5px] text-emerald-800">
                       ৳{monthlyReportStats.totalProfit.toLocaleString()}
                     </td>
                   </tr>
@@ -5617,231 +5689,369 @@ export default function App() {
             </div>
 
             {/* Print Footer note */}
-            <div className="p-3 border-t border-gray-200 flex items-center justify-between text-[10px] text-gray-400 bg-slate-50/40">
+            <div className="p-3 border-t border-gray-300 flex items-center justify-between text-[10px] text-gray-500 bg-slate-50">
               <span>Mehedy Telecom Point of Sale System</span>
-              <span>Page 1 of 1</span>
+              <span>Official Monthly Sales Report</span>
             </div>
           </div>
         </div>
       </Modal>
 
-      {/* Print & PDF Preview Modal */}
-      <Modal 
-        isOpen={isPrintPreviewOpen} 
-        onClose={() => setIsPrintPreviewOpen(false)} 
-        title="Print Preview (প্রিন্ট ও পিডিএফ প্রিভিউ)"
-        maxWidthClass="max-w-5xl"
-        headerRight={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={isGeneratingPdf}
-              onClick={handleDownloadPdf}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors shadow-xs cursor-pointer"
-              title="Download direct PDF File"
-            >
-              {isGeneratingPdf ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Download className="w-3.5 h-3.5" />
-              )}
-              <span>{isGeneratingPdf ? 'Generating PDF...' : 'Save as PDF'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors shadow-xs cursor-pointer"
-              title="Print Table on A4 Sheet"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print Now</span>
-            </button>
-          </div>
-        }
-      >
-        <div className="space-y-4">
-          {/* Notification banner */}
-          <div className="no-print bg-blue-50/90 border border-blue-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-blue-900">
-            <div className="flex items-center gap-2">
-              <span className="p-1.5 bg-blue-200/70 rounded-md shrink-0"><FileText className="w-4 h-4 text-blue-700" /></span>
-              <span>
-                <strong>A4 Print Preview:</strong> নিচে আপনার মাসিক সেলস রিপোর্টের A4 পেজ প্রিভিউ রয়েছে। আপনি <strong>'Save as PDF'</strong> বাটনে ক্লিক করে সরাসরি পিডিএফ ডাউনলোড করতে পারেন অথবা <strong>'Print Now'</strong> দিয়ে প্রিন্ট করতে পারেন।
-              </span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-              <button
-                type="button"
-                disabled={isGeneratingPdf}
-                onClick={handleDownloadPdf}
-                className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-colors shadow-xs"
-              >
-                {isGeneratingPdf ? 'Saving...' : 'Save as PDF'}
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition-colors shadow-xs"
-              >
-                Print Now
-              </button>
-            </div>
-          </div>
+      {/* Print & PDF Preview Modal (Portal-Isolated for Clean Single & Multi-Page A4 Printing) */}
+      {isPrintPreviewOpen && createPortal(
+        <div
+          id="monthly-a4-print-root"
+          className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm"
+        >
+          <style>{`
+            #printable-a4-sheet,
+            #printable-a4-sheet * {
+              color-scheme: light !important;
+            }
+            #printable-a4-sheet {
+              width: 210mm;
+              padding: 0.45in;
+              box-sizing: border-box;
+              background: #ffffff !important;
+              color: #111827 !important;
+            }
+            @page {
+              size: A4 portrait;
+              margin: 0.45in;
+            }
+            @media print {
+              * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+                box-sizing: border-box !important;
+              }
+              html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                background: #ffffff !important;
+                color: #111827 !important;
+                overflow: visible !important;
+              }
+              body > *:not(#monthly-a4-print-root) {
+                display: none !important;
+              }
+              #monthly-a4-print-root,
+              .monthly-print-card,
+              .monthly-print-body,
+              .monthly-print-scroll {
+                position: static !important;
+                inset: auto !important;
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+                border: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+              }
+              .no-print {
+                display: none !important;
+              }
+              #printable-a4-sheet {
+                position: static !important;
+                width: 100% !important;
+                max-width: none !important;
+                min-height: 0 !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                background: #ffffff !important;
+                color: #111827 !important;
+                display: block !important;
+              }
+              .monthly-a4-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                table-layout: fixed !important;
+                font-size: 8.5pt !important;
+                border: 1.5px solid #1e293b !important;
+              }
+              .monthly-a4-table thead {
+                display: table-header-group !important;
+              }
+              .monthly-a4-table tfoot {
+                display: table-row-group !important;
+              }
+              .monthly-a4-table tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+              }
+              .monthly-a4-table th,
+              .monthly-a4-table td {
+                border: 1px solid #334155 !important;
+                padding: 4px 5px !important;
+                color: #111827 !important;
+                word-break: break-word !important;
+                overflow-wrap: break-word !important;
+              }
+              .monthly-a4-table th {
+                background-color: #f1f5f9 !important;
+                font-weight: 800 !important;
+              }
+              .monthly-a4-total {
+                background-color: #e2e8f0 !important;
+                font-weight: 800 !important;
+              }
+              .monthly-keep-together {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+              }
+            }
+          `}</style>
 
-          {/* Desktop canvas showing A4 paper */}
-          <div className="bg-slate-300/80 p-2 sm:p-6 rounded-2xl overflow-y-auto max-h-[72vh] flex justify-center shadow-inner">
-            {/* The A4 Printable Paper */}
-            <div 
-              id="printable-a4-sheet" 
-              className="bg-white text-gray-950 p-6 sm:p-8 rounded-sm shadow-xl border border-gray-300 w-full max-w-[210mm] min-h-[297mm] flex flex-col justify-between"
-              style={{ boxSizing: 'border-box' }}
-            >
-              <div>
-                {/* Letterhead / Header */}
-                <div className="border-b-2 border-gray-900 pb-3 mb-4 text-center">
-                  <h1 className="text-2xl font-black tracking-wider text-gray-900 uppercase">MEHEDY TELECOM</h1>
-                  <p className="text-xs text-gray-600 font-medium">All Types of New & Used Smartphones, Sales, Exchange & Official Accessories</p>
-                  <div className="mt-2 inline-block px-4 py-1 bg-gray-900 text-white text-xs font-bold uppercase tracking-widest rounded-sm">
-                    Monthly Sales & Profit Sheet (মাসিক সেলস রিপোর্ট)
-                  </div>
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between text-[11px] text-gray-600 border-t border-gray-200 pt-2 font-medium">
-                    <div>
-                      Period: <span className="font-bold text-gray-900">{reportStartDate}</span> to <span className="font-bold text-gray-900">{reportEndDate}</span>
-                    </div>
-                    <div>
-                      Total Records: <span className="font-bold text-gray-900">{monthlyReportStats.totalSales} Pcs</span>
-                    </div>
-                    <div>
-                      Generated: <span className="font-bold text-gray-900">{format(new Date(), 'dd/MM/yyyy hh:mm a')}</span>
-                    </div>
-                  </div>
+          <div className="monthly-print-card bg-white dark:bg-gray-900 border border-transparent dark:border-gray-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col">
+            <div className="no-print flex items-center justify-between p-4 sm:p-5 border-b border-gray-200 dark:border-gray-800">
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
+                Print Preview (প্রিন্ট ও পিডিএফ প্রিভিউ)
+              </h2>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isGeneratingPdf}
+                  onClick={handleDownloadPdf}
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors shadow-xs cursor-pointer"
+                  title="Download direct PDF File"
+                >
+                  {isGeneratingPdf ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Download className="w-3.5 h-3.5" />
+                  )}
+                  <span>{isGeneratingPdf ? 'Generating PDF...' : 'Save as PDF'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors shadow-xs cursor-pointer"
+                  title="Print Table on A4 Sheet"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Now</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPrintPreviewOpen(false)}
+                  className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors text-gray-500 dark:text-gray-400 cursor-pointer"
+                  aria-label="Close"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="monthly-print-body p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
+              {/* Notification banner */}
+              <div className="no-print bg-blue-50/90 border border-blue-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-blue-900">
+                <div className="flex items-center gap-2">
+                  <span className="p-1.5 bg-blue-200/70 rounded-md shrink-0"><FileText className="w-4 h-4 text-blue-700" /></span>
+                  <span>
+                    <strong>A4 Print Preview:</strong> নিচে আপনার মাসিক সেলস রিপোর্টের পরিচ্ছন্ন A4 প্রিভিউ রয়েছে। আপনি <strong>'Save as PDF'</strong> বাটনে ক্লিক করে পিডিএফ ডাউনলোড করতে পারেন অথবা <strong>'Print Now'</strong> দিয়ে প্রিন্ট করতে পারেন।
+                  </span>
                 </div>
+                <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                  <button
+                    type="button"
+                    disabled={isGeneratingPdf}
+                    onClick={handleDownloadPdf}
+                    className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-colors shadow-xs cursor-pointer"
+                  >
+                    {isGeneratingPdf ? 'Saving...' : 'Save as PDF'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition-colors shadow-xs cursor-pointer"
+                  >
+                    Print Now
+                  </button>
+                </div>
+              </div>
 
-                {/* Table */}
-                <table className="excel-print-table w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-gray-100 text-gray-900 font-bold uppercase tracking-wider">
-                      <th className="py-2 px-2 border border-gray-400 text-center w-8">#</th>
-                      <th className="py-2 px-2.5 border border-gray-400 w-22">Date</th>
-                      <th className="py-2 px-2.5 border border-gray-400">Model</th>
-                      <th className="py-2 px-2.5 border border-gray-400 w-36">Customer Mobile</th>
-                      <th className="py-2 px-2.5 border border-gray-400 text-right w-24">Retail Price</th>
-                      <th className="py-2 px-2.5 border border-gray-400 text-right w-24">MRP</th>
-                      <th className="py-2 px-2.5 border border-gray-400 text-right w-24">Profit</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {monthlyReportStats.rows.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="py-10 text-center text-gray-500 font-medium border border-gray-400">
-                          No sales records found for this period ({reportStartDate} to {reportEndDate}).
-                        </td>
-                      </tr>
-                    ) : (
-                      monthlyReportStats.rows.map((row, idx) => (
-                        <tr 
-                          key={row.id} 
-                          className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}
-                        >
-                          <td className="py-1.5 px-2 border border-gray-300 text-center text-gray-600 font-mono text-[11px]">
-                            {row.sl}
+              {/* Desktop canvas showing A4 paper */}
+              <div className="monthly-print-scroll bg-slate-300/80 p-2 sm:p-6 rounded-2xl overflow-x-auto overflow-y-auto max-h-[70vh] flex justify-center shadow-inner">
+                {/* The A4 Printable Paper */}
+                <div 
+                  id="printable-a4-sheet" 
+                  className="bg-white text-gray-950 rounded-sm shadow-xl border border-gray-300 shrink-0 flex flex-col justify-between"
+                  style={{ backgroundColor: '#ffffff', color: '#111827', minHeight: '260mm' }}
+                >
+                  <div>
+                    {/* Letterhead / Header */}
+                    <div className="border-b-2 border-gray-900 pb-3 mb-4 text-center">
+                      <h1 className="text-2xl font-black tracking-wider text-gray-900 uppercase">MEHEDY TELECOM</h1>
+                      <p className="text-xs text-gray-600 font-medium">All Types of New & Used Smartphones, Sales, Exchange & Official Accessories</p>
+                      <div className="mt-2 inline-block px-4 py-1 bg-gray-900 text-white text-xs font-bold uppercase tracking-widest rounded-sm">
+                        Monthly Sales & Profit Sheet (মাসিক সেলস রিপোর্ট)
+                      </div>
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between text-[11px] text-gray-600 border-t border-gray-200 pt-2 font-medium">
+                        <div>
+                          Period: <span className="font-bold text-gray-900">{reportStartDate}</span> to <span className="font-bold text-gray-900">{reportEndDate}</span>
+                        </div>
+                        <div>
+                          Total Records: <span className="font-bold text-gray-900">{monthlyReportStats.totalSales} Pcs</span>
+                        </div>
+                        <div>
+                          Generated: <span className="font-bold text-gray-900">{format(new Date(), 'dd/MM/yyyy hh:mm a')}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Table */}
+                    <table className="monthly-a4-table w-full text-left text-xs border-collapse" style={{ tableLayout: 'fixed' }}>
+                      <colgroup>
+                        <col style={{ width: '5%' }} />
+                        <col style={{ width: '12%' }} />
+                        <col style={{ width: '27%' }} />
+                        <col style={{ width: '20%' }} />
+                        <col style={{ width: '12%' }} />
+                        <col style={{ width: '12%' }} />
+                        <col style={{ width: '12%' }} />
+                      </colgroup>
+                      <thead>
+                        <tr className="bg-gray-100 text-gray-900 font-bold uppercase tracking-wider">
+                          <th className="py-2 px-1.5 border border-gray-400 text-center">#</th>
+                          <th className="py-2 px-2 border border-gray-400">Date</th>
+                          <th className="py-2 px-2 border border-gray-400">Model</th>
+                          <th className="py-2 px-2 border border-gray-400">Customer Mobile</th>
+                          <th className="py-2 px-2 border border-gray-400 text-right">Retail Price</th>
+                          <th className="py-2 px-2 border border-gray-400 text-right">MRP</th>
+                          <th className="py-2 px-2 border border-gray-400 text-right">Profit</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {monthlyReportStats.rows.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} className="py-10 text-center text-gray-500 font-medium border border-gray-400">
+                              No sales records found for this period ({reportStartDate} to {reportEndDate}).
+                            </td>
+                          </tr>
+                        ) : (
+                          monthlyReportStats.rows.map((row, idx) => (
+                            <tr 
+                              key={row.id} 
+                              style={{ backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f9fafb' }}
+                            >
+                              <td className="py-1.5 px-1.5 border border-gray-300 text-center text-gray-600 font-mono text-[10.5px]">
+                                {row.sl}
+                              </td>
+                              <td className="py-1.5 px-2 border border-gray-300 font-medium text-gray-800 whitespace-nowrap text-[10.5px]">
+                                {row.saleDate}
+                              </td>
+                              <td className="py-1.5 px-2 border border-gray-300 font-semibold text-gray-900 text-[10.5px] break-words">
+                                {row.model}
+                              </td>
+                              <td className="py-1.5 px-2 border border-gray-300 text-gray-800 text-[10.5px] break-words">
+                                <span className="font-mono font-medium block">{row.customerMobile}</span>
+                                {row.customerName && (
+                                  <span className="block text-[9.5px] text-gray-500 truncate">
+                                    {row.customerName}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-1.5 px-2 border border-gray-300 text-right font-medium text-gray-800 tabular-nums whitespace-nowrap text-[10.5px]">
+                                ৳{row.retailPrice.toLocaleString()}
+                              </td>
+                              <td className="py-1.5 px-2 border border-gray-300 text-right font-bold text-gray-950 tabular-nums whitespace-nowrap text-[10.5px]">
+                                ৳{row.mrp.toLocaleString()}
+                              </td>
+                              <td className="py-1.5 px-2 border border-gray-300 text-right font-bold text-emerald-800 tabular-nums whitespace-nowrap text-[10.5px]">
+                                +৳{row.profit.toLocaleString()}
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                      <tfoot>
+                        <tr className="monthly-a4-total bg-gray-200 text-gray-950 font-black text-xs border-t-2 border-b-2 border-gray-900">
+                          <td colSpan={4} className="py-2.5 px-2.5 border border-gray-400 text-left uppercase tracking-wider">
+                            TOTAL / সর্বমোট ({monthlyReportStats.totalSales} Pcs)
                           </td>
-                          <td className="py-1.5 px-2.5 border border-gray-300 font-medium text-gray-800 whitespace-nowrap text-[11px]">
-                            {row.saleDate}
+                          <td className="py-2.5 px-2 border border-gray-400 text-right tabular-nums whitespace-nowrap text-[11px]">
+                            ৳{monthlyReportStats.totalRetailPrice.toLocaleString()}
                           </td>
-                          <td className="py-1.5 px-2.5 border border-gray-300 font-semibold text-gray-900 text-[11px]">
-                            {row.model}
+                          <td className="py-2.5 px-2 border border-gray-400 text-right tabular-nums whitespace-nowrap text-[11px] text-blue-950">
+                            ৳{monthlyReportStats.totalMrp.toLocaleString()}
                           </td>
-                          <td className="py-1.5 px-2.5 border border-gray-300 text-gray-800 text-[11px]">
-                            <span className="font-mono font-medium">{row.customerMobile}</span>
-                            {row.customerName && (
-                              <span className="block text-[9.5px] text-gray-500 truncate max-w-[130px]">
-                                {row.customerName}
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-1.5 px-2.5 border border-gray-300 text-right font-medium text-gray-800 tabular-nums text-[11px]">
-                            ৳{row.retailPrice.toLocaleString()}
-                          </td>
-                          <td className="py-1.5 px-2.5 border border-gray-300 text-right font-bold text-gray-950 tabular-nums text-[11px]">
-                            ৳{row.mrp.toLocaleString()}
-                          </td>
-                          <td className="py-1.5 px-2.5 border border-gray-300 text-right font-bold text-emerald-800 tabular-nums text-[11px]">
-                            +৳{row.profit.toLocaleString()}
+                          <td className="py-2.5 px-2 border border-gray-400 text-right tabular-nums whitespace-nowrap text-[11px] text-emerald-900">
+                            ৳{monthlyReportStats.totalProfit.toLocaleString()}
                           </td>
                         </tr>
-                      ))
-                    )}
-                  </tbody>
-                  <tfoot>
-                    <tr className="excel-print-total bg-gray-200 text-gray-950 font-black text-xs border-t-2 border-b-2 border-gray-900">
-                      <td colSpan={4} className="py-2.5 px-2.5 border border-gray-400 text-left uppercase tracking-wider">
-                        TOTAL / সর্বমোট ({monthlyReportStats.totalSales} Pcs)
-                      </td>
-                      <td className="py-2.5 px-2.5 border border-gray-400 text-right tabular-nums text-[11.5px]">
-                        ৳{monthlyReportStats.totalRetailPrice.toLocaleString()}
-                      </td>
-                      <td className="py-2.5 px-2.5 border border-gray-400 text-right tabular-nums text-[11.5px] text-blue-950">
-                        ৳{monthlyReportStats.totalMrp.toLocaleString()}
-                      </td>
-                      <td className="py-2.5 px-2.5 border border-gray-400 text-right tabular-nums text-[11.5px] text-emerald-900">
-                        ৳{monthlyReportStats.totalProfit.toLocaleString()}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
+                      </tfoot>
+                    </table>
 
-                {/* Summary Badges Box */}
-                <div className="mt-4 grid grid-cols-4 gap-2 border border-gray-300 bg-gray-50 p-2.5 rounded-sm text-center">
-                  <div>
-                    <span className="block text-[10px] text-gray-500 uppercase font-bold">Total Sold</span>
-                    <span className="font-black text-sm text-gray-900">{monthlyReportStats.totalSales} Pcs</span>
-                  </div>
-                  <div>
-                    <span className="block text-[10px] text-gray-500 uppercase font-bold">Total Retail (Cost)</span>
-                    <span className="font-black text-sm text-gray-900">৳{monthlyReportStats.totalRetailPrice.toLocaleString()}</span>
-                  </div>
-                  <div>
-                    <span className="block text-[10px] text-gray-500 uppercase font-bold">Total Sales (MRP)</span>
-                    <span className="font-black text-sm text-blue-900">৳{monthlyReportStats.totalMrp.toLocaleString()}</span>
-                  </div>
-                  <div>
-                    <span className="block text-[10px] text-gray-500 uppercase font-bold">Total Profit</span>
-                    <span className="font-black text-sm text-emerald-800">৳{monthlyReportStats.totalProfit.toLocaleString()}</span>
-                  </div>
-                </div>
+                    {/* Summary Badges Box */}
+                    <div className="monthly-keep-together mt-4 grid grid-cols-4 gap-2 border border-gray-300 bg-gray-50 p-2.5 rounded-sm text-center">
+                      <div>
+                        <span className="block text-[10px] text-gray-500 uppercase font-bold">Total Sold</span>
+                        <span className="font-black text-sm text-gray-900">{monthlyReportStats.totalSales} Pcs</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] text-gray-500 uppercase font-bold">Total Retail (Cost)</span>
+                        <span className="font-black text-sm text-gray-900">৳{monthlyReportStats.totalRetailPrice.toLocaleString()}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] text-gray-500 uppercase font-bold">Total Sales (MRP)</span>
+                        <span className="font-black text-sm text-blue-900">৳{monthlyReportStats.totalMrp.toLocaleString()}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] text-gray-500 uppercase font-bold">Total Profit</span>
+                        <span className="font-black text-sm text-emerald-800">৳{monthlyReportStats.totalProfit.toLocaleString()}</span>
+                      </div>
+                    </div>
 
-                {/* Brand breakdown in Print sheet */}
-                <div className="mt-2 grid grid-cols-3 gap-2 border border-gray-300 bg-white p-2 rounded-sm text-center text-xs">
-                  <div>
-                    <span className="text-[10px] font-bold text-purple-900 uppercase mr-1">Helio:</span>
-                    <span className="font-black text-gray-900">{monthlyReportStats.helioCount} Pcs</span>
+                    {/* Brand breakdown in Print sheet */}
+                    <div className="monthly-keep-together mt-2 grid grid-cols-3 gap-2 border border-gray-300 bg-white p-2 rounded-sm text-center text-xs">
+                      <div>
+                        <span className="text-[10px] font-bold text-purple-900 uppercase mr-1">Helio:</span>
+                        <span className="font-black text-gray-900">{monthlyReportStats.helioCount} Pcs</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold text-sky-900 uppercase mr-1">Honor:</span>
+                        <span className="font-black text-gray-900">{monthlyReportStats.honorCount} Pcs</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold text-amber-900 uppercase mr-1">Others:</span>
+                        <span className="font-black text-gray-900">{monthlyReportStats.othersCount} Pcs</span>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-sky-900 uppercase mr-1">Honor:</span>
-                    <span className="font-black text-gray-900">{monthlyReportStats.honorCount} Pcs</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-amber-900 uppercase mr-1">Others:</span>
-                    <span className="font-black text-gray-900">{monthlyReportStats.othersCount} Pcs</span>
-                  </div>
-                </div>
-              </div>
 
-              {/* Bottom Signatures & Footer */}
-              <div className="mt-8 pt-4 border-t border-gray-300 flex items-end justify-between text-xs text-gray-600">
-                <div>
-                  <p className="font-bold text-gray-900">Mehedy Telecom POS</p>
-                  <p className="text-[10px] text-gray-500">Computerized Official Report</p>
-                </div>
-                <div className="text-right">
-                  <div className="w-48 border-b border-gray-400 mb-1"></div>
-                  <p className="text-[11px] font-bold text-gray-900">Authorized Signature & Seal</p>
+                  {/* Bottom Signatures & Footer */}
+                  <div className="monthly-keep-together mt-8 pt-4 border-t border-gray-300 flex items-end justify-between text-xs text-gray-600">
+                    <div>
+                      <p className="font-bold text-gray-900">Mehedy Telecom POS</p>
+                      <p className="text-[10px] text-gray-500">Computerized Official Report</p>
+                    </div>
+                    <div className="text-right">
+                      <div className="w-48 border-b border-gray-400 mb-1"></div>
+                      <p className="text-[11px] font-bold text-gray-900">Authorized Signature & Seal</p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </Modal>
+        </div>,
+        document.body
+      )}
 
       {/* Brand-Wise Quantity & Stock List Modal */}
       <BrandStockModal
