@@ -2902,7 +2902,7 @@ export default function App() {
                       : 'bg-white hover:bg-purple-50 text-purple-700 border border-purple-200'
                   }`}
                 >
-                  Helio ({monthlyBrandBreakdown.helio.count})
+                  Helio / Symphony ({monthlyBrandBreakdown.helio.count})
                 </button>
                 <button
                   type="button"
@@ -2946,17 +2946,17 @@ export default function App() {
                       ? 'bg-purple-800 text-purple-100'
                       : 'bg-purple-100 text-purple-700'
                   }`}>
-                    Helio
+                    Helio / Symphony
                   </span>
                   <span className={`text-[11px] font-medium ${
                     monthlySalesBrandFilter === 'helio' ? 'text-purple-200' : 'text-gray-500'
                   }`}>
-                    হেলিও
+                    হেলিও / সিম্ফনি
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between mt-1">
                   <div>
-                    <h3 className="text-xl font-black tracking-tight">Helio</h3>
+                    <h3 className="text-xl font-black tracking-tight">Helio / Symphony</h3>
                     <p className={`text-xs mt-0.5 ${
                       monthlySalesBrandFilter === 'helio' ? 'text-purple-100' : 'text-purple-700 font-bold'
                     }`}>
@@ -2977,7 +2977,7 @@ export default function App() {
                 <div className={`mt-2.5 pt-2 border-t text-[11px] flex items-center justify-between font-medium ${
                   monthlySalesBrandFilter === 'helio' ? 'border-purple-500/40 text-purple-100' : 'border-purple-100 text-purple-600'
                 }`}>
-                  <span>{monthlySalesBrandFilter === 'helio' ? '✓ ফিল্টার সক্রিয়' : 'ক্লিক করে হেলিও তালিকা দেখুন'}</span>
+                  <span>{monthlySalesBrandFilter === 'helio' ? '✓ ফিল্টার সক্রিয়' : 'হেলিও ও সিম্ফনি তালিকা দেখুন'}</span>
                   <span>{monthlySalesBrandFilter === 'helio' ? 'Reset' : 'View'} →</span>
                 </div>
               </button>
@@ -3104,7 +3104,7 @@ export default function App() {
                         <Clock className="w-8 h-8 text-gray-300" />
                         <p className="text-gray-400 italic">
                           {monthlySalesBrandFilter === 'helio'
-                            ? 'No Helio sales recorded this month yet.'
+                            ? 'No Helio / Symphony sales recorded this month yet.'
                             : monthlySalesBrandFilter === 'honor'
                               ? 'No Honor sales recorded this month yet.'
                               : monthlySalesBrandFilter === 'others'
@@ -3135,7 +3135,7 @@ export default function App() {
                             {/* Brand Category Tag */}
                             {cat === 'helio' && (
                               <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-purple-100 text-purple-700 border border-purple-200">
-                                Helio
+                                Helio / Symphony
                               </span>
                             )}
                             {cat === 'honor' && (
@@ -5552,8 +5552,8 @@ export default function App() {
           <div className="no-print grid grid-cols-3 gap-3">
             <div className="p-3 bg-purple-50/70 rounded-xl border border-purple-200 flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-purple-700">Helio</span>
-                <p className="text-xs text-gray-500 font-medium">হেলিও</p>
+                <span className="text-[10px] font-black uppercase tracking-wider text-purple-700">Helio / Symphony</span>
+                <p className="text-xs text-gray-500 font-medium">হেলিও / সিম্ফনি</p>
               </div>
               <span className="text-xl font-black text-purple-900">{monthlyReportStats.helioCount} <span className="text-xs font-semibold text-gray-500">Pcs</span></span>
             </div>
@@ -6020,7 +6020,7 @@ export default function App() {
                     {/* Brand breakdown in Print sheet */}
                     <div className="monthly-keep-together mt-2 grid grid-cols-3 gap-2 border border-gray-300 bg-white p-2 rounded-sm text-center text-xs">
                       <div>
-                        <span className="text-[10px] font-bold text-purple-900 uppercase mr-1">Helio:</span>
+                        <span className="text-[10px] font-bold text-purple-900 uppercase mr-1">Helio / Symphony:</span>
                         <span className="font-black text-gray-900">{monthlyReportStats.helioCount} Pcs</span>
                       </div>
                       <div>

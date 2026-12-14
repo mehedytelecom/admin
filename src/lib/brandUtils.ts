@@ -25,7 +25,7 @@ const BRAND_RULES: { brand: string; keywords: string[] }[] = [
   { brand: 'Google Pixel', keywords: ['google', 'pixel'] },
   { brand: 'Honor / Huawei', keywords: ['honor', 'huawei'] },
   { brand: 'Walton', keywords: ['walton', 'primo'] },
-  { brand: 'Symphony', keywords: ['symphony', 'helio'] },
+  { brand: 'Helio / Symphony', keywords: ['helio', 'symphony'] },
   { brand: 'Nokia', keywords: ['nokia'] },
   { brand: 'Itel', keywords: ['itel'] },
   { brand: 'Lava', keywords: ['lava'] },
@@ -130,7 +130,7 @@ export function groupProductsByBrand(products: Product[]): BrandStockSummary[] {
 
 export function getBrandBadgeStyle(brand: string): { bg: string; text: string; border: string; accent: string } {
   const b = brand.toLowerCase();
-  if (b.includes('helio')) {
+  if (b.includes('helio') || b.includes('symphony')) {
     return { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200', accent: 'bg-purple-600' };
   }
   if (b.includes('honor')) {
@@ -205,7 +205,7 @@ export function isSmartphoneSale(
 }
 
 /**
- * Categorizes a sale specifically into Helio, Honor, or Others
+ * Categorizes a sale specifically into Helio/Symphony, Honor, or Others
  * as requested for monthly sales brand breakdown.
  */
 export function getSaleBrandCategory(
@@ -219,8 +219,8 @@ export function getSaleBrandCategory(
 
   const combined = `${saleName} ${prodName} ${prodBrand}`;
 
-  // 1st Priority: Helio
-  if (combined.includes('helio')) {
+  // 1st Priority: Helio & Symphony (same brand)
+  if (combined.includes('helio') || combined.includes('symphony')) {
     return 'helio';
   }
   // 2nd Priority: Honor

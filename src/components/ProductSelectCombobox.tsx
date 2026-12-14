@@ -34,20 +34,28 @@ export const ProductSelectCombobox: React.FC<ProductSelectComboboxProps> = ({
     return products.find(p => p.id === selectedProductId) || null;
   }, [products, selectedProductId]);
 
+  const getNormalizedBrand = (p: Product): string => {
+    const raw = `${p.brand || ''} ${p.name || ''}`.toLowerCase();
+    if (raw.includes('helio') || raw.includes('symphony')) {
+      return 'Helio / Symphony';
+    }
+    return p.brand || getBrandFromProductName(p.name);
+  };
+
   // Extract all unique brands available in the products list
   const availableBrands = useMemo(() => {
     const brandSet = new Set<string>();
     products.forEach(p => {
-      const b = p.brand || getBrandFromProductName(p.name);
+      const b = getNormalizedBrand(p);
       if (b && b !== 'Other') brandSet.add(b);
     });
 
-    // Sort brands: Helio & Honor first, then alphabetical
+    // Sort brands: Helio / Symphony & Honor first, then alphabetical
     const sorted = Array.from(brandSet).sort((a, b) => {
       const aLower = a.toLowerCase();
       const bLower = b.toLowerCase();
-      if (aLower.includes('helio')) return -1;
-      if (bLower.includes('helio')) return 1;
+      if (aLower.includes('helio') || aLower.includes('symphony')) return -1;
+      if (bLower.includes('helio') || bLower.includes('symphony')) return 1;
       if (aLower.includes('honor')) return -1;
       if (bLower.includes('honor')) return 1;
       return a.localeCompare(b);
@@ -65,6 +73,7 @@ export const ProductSelectCombobox: React.FC<ProductSelectComboboxProps> = ({
         // Exclude accessories from phone sales dropdown
         if (p.is_accessory) return false;
 
+        const normalizedBrand = getNormalizedBrand(p).toLowerCase();
         const brand = (p.brand || getBrandFromProductName(p.name)).toLowerCase();
         const name = p.name.toLowerCase();
         const ramRom = `${p.ram || ''}/${p.rom || ''}`.toLowerCase();
@@ -73,7 +82,7 @@ export const ProductSelectCombobox: React.FC<ProductSelectComboboxProps> = ({
         // Brand filter pill
         if (selectedBrandFilter !== 'all') {
           const targetBrand = selectedBrandFilter.toLowerCase();
-          if (!brand.includes(targetBrand) && !name.includes(targetBrand)) {
+          if (!normalizedBrand.includes(targetBrand) && !brand.includes(targetBrand) && !name.includes(targetBrand)) {
             return false;
           }
         }
