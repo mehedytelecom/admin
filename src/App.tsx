@@ -3192,6 +3192,19 @@ export default function App() {
                                 • IMEI: {sale.imei}
                               </span>
                             )}
+                            {(sale.emi_app || (sale.guarantor_number && sale.guarantor_number !== 'N/A')) && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
+                                App: {sale.emi_app || sale.guarantor_number}
+                              </span>
+                            )}
+                            {(() => {
+                              const appId = (sale.application_id || sale.nid_number || '').trim();
+                              return appId && appId !== 'N/A' && appId !== 'CASH' ? (
+                                <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                                  App ID: {appId}
+                                </span>
+                              ) : null;
+                            })()}
                           </div>
                         </td>
                         <td className="px-6 py-4 text-right">
@@ -5263,6 +5276,14 @@ export default function App() {
                             App: {sale.emi_app || sale.guarantor_number}
                           </span>
                         )}
+                        {(() => {
+                          const appId = (sale.application_id || sale.nid_number || '').trim();
+                          return appId && appId !== 'N/A' && appId !== 'CASH' ? (
+                            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                              App ID: {appId}
+                            </span>
+                          ) : null;
+                        })()}
                         {sale.phone_number && sale.phone_number !== 'N/A' && (
                           <span className="text-xs font-mono text-gray-600">• {sale.phone_number}</span>
                         )}
@@ -6657,6 +6678,14 @@ export default function App() {
                             App: {sale.emi_app || sale.guarantor_number}
                           </span>
                         )}
+                        {(() => {
+                          const appId = (sale.application_id || sale.nid_number || '').trim();
+                          return appId && appId !== 'N/A' && appId !== 'CASH' ? (
+                            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                              App ID: {appId}
+                            </span>
+                          ) : null;
+                        })()}
                         {isBarPhoneSale(sale, products) && (
                           <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-cyan-100 text-cyan-800 border border-cyan-200">
                             Bar Phone

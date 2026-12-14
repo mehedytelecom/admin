@@ -314,6 +314,7 @@ export const CashMemoModal: React.FC<CashMemoModalProps> = ({
   const [dateStr, setDateStr] = useState('');
   const [paymentType, setPaymentType] = useState('Cash');
   const [emiAppName, setEmiAppName] = useState('');
+  const [applicationId, setApplicationId] = useState('');
   const [appUsername, setAppUsername] = useState('');
   const [appPassword, setAppPassword] = useState('');
   const [emiMonths, setEmiMonths] = useState<number>(6);
@@ -413,6 +414,8 @@ export const CashMemoModal: React.FC<CashMemoModalProps> = ({
     const resolvedApp =
       sale.emi_app ||
       (sale.guarantor_number && sale.guarantor_number !== 'N/A' ? sale.guarantor_number : '');
+    const rawAppId = (sale.application_id || sale.nid_number || '').trim();
+    const resolvedAppId = rawAppId && rawAppId !== 'N/A' && rawAppId !== 'CASH' ? rawAppId : '';
 
     setMemoNo(computedMemo);
     setDateStr(formattedDate);
@@ -420,6 +423,7 @@ export const CashMemoModal: React.FC<CashMemoModalProps> = ({
     setShowCustomerPhoto(true);
     setPaymentType(sale.is_cash_sale ? 'Cash' : 'Installment');
     setEmiAppName(resolvedApp);
+    setApplicationId(resolvedAppId);
     setAppUsername(isERinApp(resolvedApp) ? '' : sale.app_username || '');
     setAppPassword(isERinApp(resolvedApp) ? '' : sale.app_password || '');
     setEmiMonths(6);
@@ -548,6 +552,7 @@ export const CashMemoModal: React.FC<CashMemoModalProps> = ({
     setDateStr(formattedDate);
     setPaymentType('Cash');
     setEmiAppName('');
+    setApplicationId('');
     setAppUsername('');
     setAppPassword('');
     setCustomerName('');
@@ -567,6 +572,7 @@ export const CashMemoModal: React.FC<CashMemoModalProps> = ({
     setDateStr('20/11/2026');
     setPaymentType('Cash');
     setEmiAppName('');
+    setApplicationId('');
     setAppUsername('');
     setAppPassword('');
     setCustomerName('মোঃ তানভীর আহমেদ');
@@ -965,6 +971,20 @@ export const CashMemoModal: React.FC<CashMemoModalProps> = ({
                       />
                     </div>
                   </div>
+                  {(isEmiSale || Boolean(emiAppName.trim()) || Boolean(applicationId.trim())) && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Application ID {emiAppName.trim() ? `(${emiAppName.trim()})` : ''}
+                      </label>
+                      <input
+                        type="text"
+                        value={applicationId}
+                        onChange={(e) => setApplicationId(e.target.value)}
+                        placeholder="অ্যাপ্লিকেশন আইডি লিখুন"
+                        className="memo-font-num w-full px-3 py-2 text-xs font-bold rounded-lg border border-slate-300 focus:border-[#DC2626] outline-none"
+                      />
+                    </div>
+                  )}
                   {showAppCredentials && (
                     <div className="grid grid-cols-2 gap-3 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                       <div>
@@ -1556,6 +1576,16 @@ export const CashMemoModal: React.FC<CashMemoModalProps> = ({
                                   </span>
                                 </div>
                               )}
+                              {applicationId.trim() && (
+                                <div className="grid grid-cols-12 gap-1 items-baseline">
+                                  <span className="col-span-4 text-[#475569] font-semibold">
+                                    Application ID:
+                                  </span>
+                                  <span className="col-span-8 memo-font-num font-extrabold text-[#111827] break-all">
+                                    {applicationId.trim()}
+                                  </span>
+                                </div>
+                              )}
                               {showAppCredentials && (appUsername.trim() || appPassword.trim()) && (
                                 <div className="grid grid-cols-12 gap-1 items-baseline">
                                   <span className="col-span-4 text-[#475569] font-semibold">
@@ -1997,6 +2027,12 @@ export const CashMemoModal: React.FC<CashMemoModalProps> = ({
                             <div>
                               <span className="text-[#475569] font-semibold">অ্যাপ:</span>{' '}
                               <strong>{emiAppName}</strong>
+                            </div>
+                          )}
+                          {applicationId.trim() && (
+                            <div>
+                              <span className="text-[#475569] font-semibold">App ID:</span>{' '}
+                              <strong className="memo-font-num">{applicationId.trim()}</strong>
                             </div>
                           )}
                           {showAppCredentials && (appUsername.trim() || appPassword.trim()) && (
